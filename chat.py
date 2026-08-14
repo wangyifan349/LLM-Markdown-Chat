@@ -1,56 +1,94 @@
-from openai import OpenAI
 from datetime import datetime
+from openai import OpenAI
 
-# 选择：deepseek / kimi / qwen / openai
 PROVIDER = "deepseek"
 
-CONFIG = {
+PROVIDERS = {
     "deepseek": {
-        "api_key": "你的DeepSeek_API_KEY",
+        "api_key": "YOUR_DEEPSEEK_API_KEY",
         "base_url": "https://api.deepseek.com",
-        "model": "deepseek-v4-pro",
-        "name": "DeepSeek"
+        "model_id": "deepseek-v4-pro",
+        "display_name": "DeepSeek"
     },
     "kimi": {
-        "api_key": "你的KIMI_API_KEY",
-        "base_url": "https://api.moonshot.ai/v1",
-        "model": "kimi-k3",
-        "name": "Kimi"
+        "api_key": "YOUR_KIMI_API_KEY",
+        "base_url": "https://api.moonshot.cn/v1",
+        "model_id": "kimi-k3",
+        "display_name": "Kimi"
     },
     "qwen": {
-        "api_key": "你的百炼_API_KEY",
-        "base_url": "https://你的WorkspaceId.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
-        "model": "qwen3.7-plus",
-        "name": "Qwen"
+        "api_key": "YOUR_QWEN_API_KEY",
+        "base_url": "https://YOUR_WORKSPACE_ID.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+        "model_id": "qwen3.8-max",
+        "display_name": "Qwen"
     },
     "openai": {
-        "api_key": "你的OPENAI_API_KEY",
+        "api_key": "YOUR_OPENAI_API_KEY",
         "base_url": "https://api.openai.com/v1",
-        "model": "gpt-5.6",
-        "name": "OpenAI"
+        "model_id": "gpt-5.6",
+        "display_name": "OpenAI"
     }
 }
 
-cfg = CONFIG[PROVIDER]
-client = OpenAI(api_key=cfg["api_key"], base_url=cfg["base_url"])
-messages = [{"role": "system", "content": "你是一个友好、准确的AI助手。"}]
-file = f"{PROVIDER}_{datetime.now():%Y%m%d_%H%M%S}.md"
+provider_config = PROVIDERS[PROVIDER]
 
-print(f"🤖 {cfg['name']} 已启动｜输入 exit 退出")
-print(f"📝 聊天记录：{file}")
+client = OpenAI(
+    api_key=provider_config["api_key"],
+    base_url=provider_config["base_url"]
+)
+
+chat_messages = [
+    {
+        "role": "system",
+        "content": "You are a helpful and accurate assistant."
+    }
+]
+
+log_file = f"{PROVIDER}_{datetime.now():%Y%m%d_%H%M%S}.md"
+
+with open(log_file, "w", encoding="utf-8") as markdown_file:
+    markdown_file.write(
+        f"# {provider_config['display_name']} Chat\n\n"
+        f"Started: {datetime.now():%Y-%m-%d %H:%M:%S}\n"
+    )
+
+print(f"🤖 {provider_config['display_name']} started")
+print(f"📝 Log file: {log_file}")
+print("Type exit, quit, or 退出 to stop.")
 
 while True:
-    text = input("\n你：").strip()
-    if text.lower() in ["exit", "quit", "退出"]:
+    user_input = input("\nYou: ").strip()
+
+    if user_input.lower() in {"exit", "quit", "退出"}:
         break
-    messages.append({"role": "user", "content": text})
+
+    if not user_input:
+        continue
+
+    chat_messages.append(
+        {"role": "user", "content": user_input}
+    )
+
     try:
-        r = client.chat.completions.create(model=cfg["model"], messages=messages)
-        answer = r.choices[0].message.content
-        print(f"\n{cfg['name']}：{answer}")
-        messages.append({"role": "assistant", "content": answer})
-        with open(file, "a", encoding="utf-8") as f:
-            f.write(f"\n## 👤 我\n{text}\n\n## 🤖 {cfg['name']}\n{answer}\n")
-    except Exception as e:
-        messages.pop()
-        print("❌ 请求失败：", e)
+        completion = client.chat.completions.create(
+            model=provider_config["model_id"],
+            messages=chat_messages
+        )
+
+        assistant_reply = completion.choices[0].message.content
+        print(f"\n{provider_config['display_name']}: {assistant_reply}")
+
+        chat_messages.append(
+            {"role": "assistant", "content": assistant_reply}
+        )
+
+        with open(log_file, "a", encoding="utf-8") as markdown_file:
+            markdown_file.write(
+                f"\n## 👤 User\n{user_input}\n"
+                f"\n## 🤖 {provider_config['display_name']}\n"
+                f"{assistant_reply}\n"
+            )
+
+    except Exception as error:
+        chat_messages.pop()
+        print(f"❌ Request failed: {error}")
