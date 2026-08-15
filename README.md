@@ -128,7 +128,7 @@ print(assistant_reply)
 
 ### ☁️ Qwen / 阿里云百炼
 
-Qwen：https://www.qwen.ai  
+Qwen：[https://www.qwen.ai ](https://www.qianwen.com/) 
 阿里云百炼：https://bailian.console.aliyun.com
 
 当前高阶 Qwen 模型是 `qwen3.8-max`。如果希望在能力和日常成本之间取得平衡，`qwen3.7-plus` 是很实用的选择；`qwen3.7-flash` 则更适合速度优先和成本敏感型任务。
@@ -149,32 +149,22 @@ https://{WorkspaceId}.ap-northeast-1.maas.aliyuncs.com/compatible-mode/v1
 
 ```python
 from openai import OpenAI
-
-api_key = "YOUR_QWEN_API_KEY"
-workspace_id = "YOUR_WORKSPACE_ID"
-base_url = (
-    f"https://{workspace_id}.cn-beijing.maas.aliyuncs.com/"
-    "compatible-mode/v1"
-)
-model_id = "qwen3.8-max"
-
+import os
 client = OpenAI(
-    api_key=api_key,
-    base_url=base_url
+    # 如果没有配置环境变量，请用阿里云百炼API Key替换：api_key="sk-xxx"
+    api_key=os.getenv("DASHSCOPE_API_KEY"),
+    base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
 )
-
-chat_messages = [
-    {"role": "system", "content": "You are a helpful and accurate assistant."},
-    {"role": "user", "content": "Summarize the advantages of Python for beginners."}
-]
-
+messages = [{"role": "user", "content": "你是谁"}]
 completion = client.chat.completions.create(
-    model=model_id,
-    messages=chat_messages
+    model="qwen3.8-max",  # 您可以按需更换为其它深度思考模型
+    messages=messages,
+    extra_body={"enable_thinking": True},
+    stream=True
 )
-
-assistant_reply = completion.choices[0].message.content
-print(assistant_reply)
+is_answering = False  # 是否进入回复阶段
+print("\n" + "=" * 20 + "思考过程" + "=" * 20)
+for chunk in completion:
 ```
 
 如果你的账号使用的是其他阿里云地域，请使用该地域实际显示的 Base URL，不要直接照搬北京示例。
